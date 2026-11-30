@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createTaikaCharacter } from './taika-character.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/DRACOLoader.js';
 
 const host = document.getElementById('character-canvas');
 if (!host) throw new Error('Character Lab canvas host not found.');
@@ -43,7 +44,13 @@ scene.add(turntable);
 
 let previewCharacter = fallbackCharacter;
 const modelUrl = './assets/characters/taika/chibi_character_mask.glb';
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+dracoLoader.setDecoderConfig({ type: 'js' });
+dracoLoader.preload();
+
 const gltfLoader = new GLTFLoader();
+gltfLoader.setDRACOLoader(dracoLoader);
 gltfLoader.load(modelUrl, gltf => {
   const imported = gltf.scene;
   imported.name = 'Taika Chibi GLB';
@@ -77,7 +84,7 @@ gltfLoader.load(modelUrl, gltf => {
   const structure = document.querySelector('.spec-list div:nth-child(3) b');
   if (structure) structure.textContent = 'Imported GLB / static preview';
 }, undefined, error => {
-  console.error('Não foi possível carregar o GLB da Taika:', error);
+  console.error('Não foi possível carregar o GLB da Taika:', error?.message || error, error);
   const subtitle = document.querySelector('.preview-copy p');
   if (subtitle) subtitle.textContent = 'Não foi possível carregar o modelo GLB; exibindo o protótipo procedural.';
 });
