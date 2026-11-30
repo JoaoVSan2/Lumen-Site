@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createTaikaCharacter } from './taika-character.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 
 const host = document.getElementById('character-canvas');
 if (!host) throw new Error('Character Lab canvas host not found.');
@@ -35,10 +36,50 @@ const fill = new THREE.DirectionalLight('#c5e4df', 1.0);
 fill.position.set(4, 2, -3);
 scene.add(fill);
 
-const character = createTaikaCharacter();
+const fallbackCharacter = createTaikaCharacter();
 const turntable = new THREE.Group();
-turntable.add(character);
+turntable.add(fallbackCharacter);
 scene.add(turntable);
+
+let previewCharacter = fallbackCharacter;
+const modelUrl = './assets/characters/taika/chibi_character_mask.glb';
+const gltfLoader = new GLTFLoader();
+gltfLoader.load(modelUrl, gltf => {
+  const imported = gltf.scene;
+  imported.name = 'Taika Chibi GLB';
+  imported.traverse(node => {
+    if (node.isMesh) {
+      node.castShadow = true;
+      node.receiveShadow = true;
+      if (node.material) {
+        const materials = Array.isArray(node.material) ? node.material : [node.material];
+        materials.forEach(material => {
+          if ('roughness' in material) material.roughness = Math.max(material.roughness ?? 0.7, 0.62);
+        });
+      }
+    }
+  });
+
+  const bounds = new THREE.Box3().setFromObject(imported);
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  const largestHeight = size.y || Math.max(size.x, size.z) || 1;
+  const scale = 2.05 / largestHeight;
+  imported.scale.setScalar(scale);
+  imported.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+
+  turntable.remove(fallbackCharacter);
+  turntable.add(imported);
+  previewCharacter = imported;
+  const subtitle = document.querySelector('.preview-copy p');
+  if (subtitle) subtitle.textContent = 'Modelo Chibi 3D importado · GLB / Triverse AI';
+  const structure = document.querySelector('.spec-list div:nth-child(3) b');
+  if (structure) structure.textContent = 'Imported GLB / static preview';
+}, undefined, error => {
+  console.error('Não foi possível carregar o GLB da Taika:', error);
+  const subtitle = document.querySelector('.preview-copy p');
+  if (subtitle) subtitle.textContent = 'Não foi possível carregar o modelo GLB; exibindo o protótipo procedural.';
+});
 
 const floor = new THREE.Mesh(
   new THREE.CircleGeometry(2.1, 64),
@@ -77,7 +118,7 @@ function updateZoom(nextZoom) {
 
 function setSmallScalePreview(enabled) {
   smallScalePreview = enabled;
-  character.scale.setScalar(enabled ? 0.52 : 1);
+  previewCharacter.scale.setScalar((previewCharacter === fallbackCharacter ? 1 : previewCharacter.userData.baseScale ?? 1) * (enabled ? 0.52 : 1));
   const button = document.getElementById('small-scale-preview');
   if (button) {
     button.setAttribute('aria-pressed', String(enabled));
@@ -179,8 +220,10 @@ function animate() {
   if (pointers.size === 0) targetRotation += 0.0018;
   turntable.rotation.y += (targetRotation - turntable.rotation.y) * 0.08;
   turntable.rotation.x += (targetTilt - turntable.rotation.x) * 0.08;
-  character.userData.rig.torsoPivot.scale.y = 1 + Math.sin(elapsed * 1.6) * 0.003;
-  character.userData.rig.headPivot.rotation.z = Math.sin(elapsed * 0.9) * 0.008;
+  if (previewCharacter === fallbackCharacter && previewCharacter.userData.rig) {
+    previewCharacter.userData.rig.torsoPivot.scale.y = 1 + Math.sin(elapsed * 1.6) * 0.003;
+    previewCharacter.userData.rig.headPivot.rotation.z = Math.sin(elapsed * 0.9) * 0.008;
+  }
   renderer.render(scene, camera);
   requestAnimationFrame(animate);
 }
