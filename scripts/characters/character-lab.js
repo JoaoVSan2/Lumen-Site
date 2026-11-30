@@ -65,6 +65,7 @@ gltfLoader.load(modelUrl, gltf => {
   const center = bounds.getCenter(new THREE.Vector3());
   const largestHeight = size.y || Math.max(size.x, size.z) || 1;
   const scale = 2.05 / largestHeight;
+  imported.userData.baseScale = scale;
   imported.scale.setScalar(scale);
   imported.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
 
