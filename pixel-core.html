@@ -24,7 +24,7 @@ let vw=0,vh=0,scale=1,camX=0,camY=0,last=0,toastTimer=0;
 const map=Array.from({length:MH},()=>Array(MW).fill('water'));
 const rnd=(x,y)=>{let n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)};
 const inside=(x,y)=>{const dx=(x-35.5)/32,dy=(y-26.5)/22;return dx*dx+dy*dy<1};
-for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){if(inside(x,y))map[y][x]=((x+y)%11===0?'sand':'grass');}
+for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){if(inside(x,y)){const dx=(x-35.5)/32,dy=(y-26.5)/22;map[y][x]=dx*dx+dy*dy>.82?'sand':'grass';}}
 function rect(x,y,w,h,t){for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(map[j]?.[i]&&map[j][i]!=='water')map[j][i]=t}
 function pathH(x,y,w){rect(x,y,w,2,'path');}
 function pathV(x,y,h){rect(x,y,2,h,'path');}
